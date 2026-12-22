@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://sokiccrqudnrdapeavwo.supabase.co; connect-src https://sokiccrqudnrdapeavwo.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AZstudio"><meta name="theme-color" content="#141210">
+<title>Portal de clientes · AZSTUDIO</title><link rel="stylesheet" href="portal.css"></head><body>
+<section id="login" class="login" hidden><div class="caja"><div class="marca"><span class="a">A</span>Zstudio</div><h2>Toda tu información</h2>
+<form id="f"><input id="correo" type="email" required autocomplete="email" placeholder="tucorreo@empresa.com" aria-label="Tu correo"><button class="btn ancho">Enviarme el código</button></form>
+<form id="fc" hidden><input id="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required placeholder="Código" aria-label="Código del correo"><button class="btn ancho">Entrar</button></form>
+<p id="aviso" role="status"></p></div></section>
+<div id="app" hidden><aside><div class="marca"><span class="a">A</span>Zstudio</div><div class="cliente"><span class="rot">Cliente</span><div id="cliente"></div></div><div class="rot">Contenidos</div><nav></nav><button class="salir" id="salir">Salir</button></aside><main></main></div>
+<dialog></dialog>
+<script src="portal.js"></script>
+</body></html>
