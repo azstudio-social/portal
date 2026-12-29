@@ -20,7 +20,8 @@ async function api(ruta,op={}){
   const x=await r.text();return x?JSON.parse(x):null;
 }
 const pide=(ruta,cuerpo,metodo="POST")=>api(ruta,{method:metodo,headers:{"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(cuerpo)});
-function salir(){guarda(null);$("#app").hidden=true;$("#login").hidden=false}
+function salir(){guarda(null);$("#app").hidden=true;$("#login").hidden=false;$("#f").hidden=false;$("#fn").hidden=true;$("#clave").value=""}
+function pideNueva(){$("#app").hidden=true;$("#login").hidden=false;$("#f").hidden=true;$("#fn").hidden=false;$("#aviso").textContent="";$("#nueva").focus()}
 
 /* ---- datos ---- */
 async function carga(){
@@ -79,18 +80,21 @@ const falla=e=>alert(e.message);
 /* ---- eventos ---- */
 $("#f").onsubmit=async e=>{
   e.preventDefault();const boton=$("#f button");boton.disabled=true;
-  const r=await fetch(URL_SB+"/auth/v1/otp?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:{apikey:CLAVE,"Content-Type":"application/json"},body:JSON.stringify({email:$("#correo").value.trim().toLowerCase(),create_user:false})}).catch(()=>null);
+  const r=await fetch(URL_SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:CLAVE,"Content-Type":"application/json"},body:JSON.stringify({email:$("#correo").value.trim().toLowerCase(),password:$("#clave").value})}).catch(()=>null);
   boton.disabled=false;
-  // Mismo mensaje haya o no acceso: no se revela qué correos son clientes.
-  $("#aviso").textContent=!r?"No hay conexión. Inténtalo de nuevo.":r.status==429?"Demasiados intentos. Espera unos minutos.":"Si tu correo tiene acceso, te llegará un código en un momento.";
-  if(r&&r.status!=429){$("#fc").hidden=false;$("#codigo").focus()}
+  // Mismo mensaje exista o no el correo: no se revela quién es cliente.
+  if(!r||!r.ok){$("#aviso").textContent=!r?"No hay conexión. Inténtalo de nuevo.":r.status==429?"Demasiados intentos. Espera unos minutos.":"Correo o contraseña incorrectos.";return}
+  const j=await r.json();guarda({t:j.access_token,r:j.refresh_token,h:Date.now()+j.expires_in*1000,c:!!j.user?.user_metadata?.cambiar});
+  $("#clave").value="";$("#aviso").textContent="";entra();
 };
-$("#fc").onsubmit=async e=>{
-  e.preventDefault();
-  const r=await fetch(URL_SB+"/auth/v1/verify",{method:"POST",headers:{apikey:CLAVE,"Content-Type":"application/json"},body:JSON.stringify({type:"email",email:$("#correo").value.trim().toLowerCase(),token:$("#codigo").value.trim()})}).catch(()=>null);
-  if(!r||!r.ok){$("#aviso").textContent=r?"Ese código no vale. Revísalo o pide otro.":"No hay conexión. Inténtalo de nuevo.";return}
-  const j=await r.json();guarda({t:j.access_token,r:j.refresh_token,h:Date.now()+j.expires_in*1000});location.reload();
+$("#fn").onsubmit=async e=>{
+  e.preventDefault();const n=$("#nueva").value;
+  if(n!=$("#repite").value){$("#aviso").textContent="Las dos contraseñas no coinciden.";return}
+  try{await pide("/auth/v1/user",{password:n,data:{cambiar:false}},"PUT")}
+  catch(x){$("#aviso").textContent="No se ha podido guardar. Prueba con otra contraseña distinta.";return}
+  guarda({...sesion,c:false});$("#fn").reset();entra();
 };
+$("#cambiar").onclick=pideNueva;
 $("#salir").onclick=()=>{if(sesion)fetch(URL_SB+"/auth/v1/logout",{method:"POST",headers:{apikey:CLAVE,Authorization:"Bearer "+sesion.t}}).catch(()=>{});D=null;$("main").innerHTML="";salir()};
 document.addEventListener("change",async e=>{
   if(e.target.tagName=="SELECT"){E=empresas.find(x=>x.id==e.target.value);await carga().then(pinta).catch(falla);return}
@@ -118,16 +122,18 @@ document.addEventListener("click",async e=>{
   }catch(x){falla(x)}
 });
 
-/* ---- arranque: con el enlace del correo, o con la sesión guardada ---- */
-(async()=>{
-  const h=new URLSearchParams(location.hash.slice(1));
-  if(h.get("access_token"))guarda({t:h.get("access_token"),r:h.get("refresh_token"),h:Date.now()+ +h.get("expires_in")*1000});
-  else try{sesion=JSON.parse(localStorage.getItem("az-sesion"))}catch(e){}
-  if(location.hash)history.replaceState(null,"",location.pathname);
-  if(!sesion){$("#login").hidden=false;if(h.get("error"))$("#aviso").textContent="Ese enlace ya no vale. Pide uno nuevo.";return}
+/* ---- arranque: con la sesión guardada ---- */
+async function entra(){
+  if(sesion.c)return pideNueva();
   try{
     empresas=await api("/rest/v1/empresas?order=nombre");
     if(!empresas.length){salir();$("#aviso").textContent="Tu correo todavía no tiene acceso.";return}
-    E=empresas[0];await carga();$("#app").hidden=false;pinta();
+    E=empresas[0];vista="cal";await carga();$("#login").hidden=true;$("#app").hidden=false;pinta();
   }catch(x){salir();$("#aviso").textContent=x.message}
+}
+(()=>{
+  try{sesion=JSON.parse(localStorage.getItem("az-sesion"))}catch(e){}
+  if(location.hash)history.replaceState(null,"",location.pathname);
+  if(!sesion){$("#login").hidden=false;return}
+  entra();
 })();
